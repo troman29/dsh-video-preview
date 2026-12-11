@@ -1,6 +1,6 @@
 {
-  "name": "@orderg-x/dsh-video-preview",
-  "version": "0.7.0",
+  "name": "@troman29/dsh-video-preview",
+  "version": "0.7.0-troman.1",
   "type": "module",
   "scripts": {
     "test": "node --test --test-concurrency=1 test/*.mjs"
@@ -8,10 +8,10 @@
   "description": "Inline video and audio player for DeepSeek Harness: unified custom frosted-glass video controls with enlarge, theater lightbox, sidebar & floating window modes, real-waveform audio cards and themed audio stage, automatic sibling subtitles (.vtt/.srt), one-click system-player opening, plus look_video for finished-video QC.",
   "license": "MIT",
   "author": "OrderG-X",
-  "homepage": "https://github.com/OrderG-X/dsh-video-preview",
+  "homepage": "https://github.com/troman29/dsh-video-preview",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/OrderG-X/dsh-video-preview.git"
+    "url": "git+https://github.com/troman29/dsh-video-preview.git"
   },
   "keywords": [
     "dsh",
@@ -35,7 +35,9 @@
     "cordis.patch.yml",
     "README.md",
     "README.en.md",
-    "assets"
+    "assets",
+    "README.ru.md",
+    "FORK.md"
   ],
   "icon": "./icon.svg",
   "dsh": {

@@ -23,7 +23,7 @@ globalThis.window = { __ModuleLoader__: { load: ({ factory }) => { mod = factory
 globalThis.location = { href: 'http://127.0.0.1:1234/' }
 new Function(src)()
 
-const PKG = '@orderg-x/dsh-video-preview'
+const PKG = '@troman29/dsh-video-preview'
 const tick = () => new Promise((r) => setTimeout(r, 0))
 const heads = []
 // 服务端每个回应都带 X-DSH-Video-Preview：新版的值是包名，旧版是 '1'；null = 路由还没挂上
@@ -1090,6 +1090,25 @@ async function waveCase(name, { size = 1024 * 1024, fail = false, noCtx = false 
     aChild && aChild.props && aChild.props.key === '/dsh-video-preview/preview?p=%2Fm%2Fa.mp3')
   check('样式守卫：网格最小列宽带 min(100%, ...) 且视频卡保底最小高度防上下栏遮挡',
     src.includes('minmax(min(100%,max(240px,calc(50% - 5px))),1fr)') && src.includes('.dvp-player.is-tile{min-height:124px}'))
+}
+
+// DSH 0.2.3 exposes locale.bind(), without the legacy locale.t() method.
+{
+  const localized = fakeCtx()
+  const dictionaries = {}
+  let language = 'ru'
+  localized.ctx.locale = {
+    register(namespace, translations) { dictionaries[namespace] = translations },
+    bind(namespace) { return key => dictionaries[namespace][language][key] ?? key },
+  }
+  globalThis.fetch = serving(PKG)
+  mod.apply(localized.ctx)
+  await tick()
+  const renderTool = localized.slots.find(entry => entry.opts.name === 'tool.call.toolview').render
+  check('Russian UI works with the current DSH locale API', text(renderTool({ block: { kind: 'tool-call' } })).includes('Подготавливаю…'))
+  language = 'en'
+  check('Changing the interface language preserves the English UI', text(renderTool({ block: { kind: 'tool-call' } })).includes('Preparing…'))
+  check('Every player label has a Russian translation', Object.keys(dictionaries[PKG].en).every(key => typeof dictionaries[PKG].ru[key] === 'string' && dictionaries[PKG].ru[key].length > 0))
 }
 
 console.log(`\n${pass} 通过，${fail} 失败`)
