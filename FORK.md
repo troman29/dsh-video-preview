@@ -7,6 +7,7 @@ This repository is a personal fork of [OrderG-X/dsh-video-preview](https://githu
 - Package identity: `@troman29/dsh-video-preview`.
 - Russian player controls, messages, plugin metadata and detail page. English and Chinese remain available.
 - Locale lookup uses the `locale.bind()` API available in DSH 0.2.3. The upstream legacy lookup remains as a fallback.
+- Sidebar and floating-window actions use the card's source Session, as required by the built-in file viewer.
 - The streaming routes and persisted media identities retain their upstream names.
 
 ## Installation
