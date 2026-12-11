@@ -34,7 +34,7 @@ const serving = (who) => async (url, init) => {
 function fakeCtx() {
   const c = { slots: [], previews: [], disposers: [] }
   c.ctx = {
-    slots: { register: (opts, render) => { c.slots.push({ opts, render }); return () => {} } },
+    slots: { register: (opts, render) => { c.slots.push({ opts, render: props => render({ sessionId: 's1', ...props }) }); return () => {} } },
     documentPreviews: { register: (o) => c.previews.push(o) },
     locale: { register: () => {}, t: () => '' },
     effect: (fn) => { const d = fn(); if (typeof d === 'function') c.disposers.push(d) },
@@ -487,7 +487,14 @@ function attach(tree, type, fake) {
 {
   globalThis.fetch = serving(PKG)
   const opened = []
-  const sidebarRight = { openResource(address, options) { opened.push({ address, options, self: this }) } }
+  const sidebarRight = {
+    openResource(address, options) {
+      if (!address.startsWith('dsh-resource://file/session/')) {
+        throw new Error('No viewer claims a file without a Session')
+      }
+      opened.push({ address, options, self: this })
+    },
+  }
   const reg = []
   const paneCtx = {
     slots: { register: (opts, render) => { reg.push({ opts, render }); return () => {} } },
@@ -498,7 +505,7 @@ function attach(tree, type, fake) {
   Object.defineProperty(paneCtx, 'sidebarRight', { get() { throw new Error('cannot get property "sidebarRight" without inject') } })
   mod.apply(paneCtx)
   await tick()
-  const paneTail = (paths) => reg.find((s) => s.opts.name === 'conversation.chat.turnTail').render({ turn: turn(paths) })
+  const paneTail = (paths) => reg.find((s) => s.opts.name === 'conversation.chat.turnTail').render({ sessionId: 's1', turn: turn(paths) })
   globalThis.fetch = fakeServer()
   const S = stateful()
   let tree = S.render(() => paneTail(['/m/a b.mp4']))
@@ -506,7 +513,7 @@ function attach(tree, type, fake) {
   attach(tree, 'video', fv)
   check('侧栏服务在：视频卡顶栏出「在侧栏打开 / 悬浮窗打开」', !!byK(tree, 'sidebar') && !!byK(tree, 'float'))
   byK(tree, 'sidebar').props.onClick(ev())
-  check('在侧栏打开：先暂停内联播放，地址照 absoluteFileAddress', fv.paused === true && opened[0] && opened[0].address === 'dsh-resource://file/absolute/m/a%20b.mp4' && opened[0].options.destination === 'sidebar' && opened[0].self === sidebarRight, JSON.stringify(opened[0] && { a: opened[0].address, o: opened[0].options }))
+  check('Sidebar: inline playback pauses and a Session address opens', fv.paused === true && opened[0] && opened[0].address === 'dsh-resource://file/session/s1//m/a%20b.mp4' && opened[0].options.destination === 'sidebar' && opened[0].self === sidebarRight, JSON.stringify(opened[0] && { a: opened[0].address, o: opened[0].options }))
   byK(tree, 'float').props.onClick(ev())
   check('悬浮窗打开：destination = float', opened[1] && opened[1].options.destination === 'float')
   restoreHooks()
@@ -514,7 +521,7 @@ function attach(tree, type, fake) {
   const S2 = stateful()
   tree = S2.render(() => paneTail(['C:/Users/me/clip 1.mp4']))
   byK(tree, 'sidebar').props.onClick(ev())
-  check('Windows 路径：盘符冒号不转义', opened[2] && opened[2].address === 'dsh-resource://file/absolute/C:/Users/me/clip%201.mp4', opened[2] && opened[2].address)
+  check('Windows 路径：盘符冒号不转义', opened[2] && opened[2].address === 'dsh-resource://file/session/s1/C:/Users/me/clip%201.mp4', opened[2] && opened[2].address)
   restoreHooks()
 
   const S3 = stateful()
@@ -522,7 +529,7 @@ function attach(tree, type, fake) {
   const fa = fakeMedia({ paused: false })
   attach(tree, 'audio', fa)
   byK(tree, 'float').props.onClick(ev())
-  check('音频卡也能开到悬浮窗（先暂停）', fa.paused === true && opened[3] && opened[3].address === 'dsh-resource://file/absolute/m/song.mp3' && opened[3].options.destination === 'float')
+  check('音频卡也能开到悬浮窗（先暂停）', fa.paused === true && opened[3] && opened[3].address === 'dsh-resource://file/session/s1//m/song.mp3' && opened[3].options.destination === 'float')
   restoreHooks()
 
   // 地址往返：拼出来的地址交给侧栏预览，还原成同一个路径
@@ -1075,7 +1082,7 @@ async function waveCase(name, { size = 1024 * 1024, fail = false, noCtx = false 
   const tailWithSb = c.slots.find((s) => s.opts.name === 'conversation.chat.turnTail').render
   const t = tailWithSb({ turn: turn(['/m/a\\b.mp4']) })
   byK(t, 'sidebar').props.onClick(ev())
-  check('路径编码：POSIX 文件名里的字面反斜杠保留为 %5C', opened[0] === 'dsh-resource://file/absolute/m/a%5Cb.mp4', opened[0])
+  check('路径编码：POSIX 文件名里的字面反斜杠保留为 %5C', opened[0] === 'dsh-resource://file/session/s1//m/a%5Cb.mp4', opened[0])
 }
 
 // 7. 侧栏 VideoPreviewBody 渲染带 key + 样式含窄容器防溢出和短画面防遮挡
@@ -1109,6 +1116,20 @@ async function waveCase(name, { size = 1024 * 1024, fail = false, noCtx = false 
   language = 'en'
   check('Changing the interface language preserves the English UI', text(renderTool({ block: { kind: 'tool-call' } })).includes('Preparing…'))
   check('Every player label has a Russian translation', Object.keys(dictionaries[PKG].en).every(key => typeof dictionaries[PKG].ru[key] === 'string' && dictionaries[PKG].ru[key].length > 0))
+}
+
+// A card keeps its source Session when the user has selected another Session.
+{
+  const opened = []
+  const scoped = fakeCtx()
+  scoped.ctx.sidebarRight = { openResource: address => opened.push(address) }
+  globalThis.fetch = serving(PKG)
+  mod.apply(scoped.ctx)
+  await tick()
+  const render = scoped.slots.find(entry => entry.opts.name === 'conversation.chat.turnTail').render
+  byK(render({ sessionId: 'source-session', turn: turn(['/m/source.mp4']) }), 'sidebar').props.onClick(ev())
+  check('Sidebar opening retains the card source Session', opened[0] === 'dsh-resource://file/session/source-session//m/source.mp4', opened[0])
+  check('Cards without a Session do not offer a broken sidebar action', !byK(render({ sessionId: undefined, turn: turn(['/m/source.mp4']) }), 'sidebar'))
 }
 
 console.log(`\n${pass} 通过，${fail} 失败`)

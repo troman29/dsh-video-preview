@@ -1,6 +1,6 @@
 {
   "name": "@troman29/dsh-video-preview",
-  "version": "0.7.0-troman.1",
+  "version": "0.7.0-troman.2",
   "type": "module",
   "scripts": {
     "test": "node --test --test-concurrency=1 test/*.mjs"
