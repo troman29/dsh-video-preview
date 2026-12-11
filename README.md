@@ -1,3 +1,5 @@
+> **Personal fork:** Russian UI and current DSH locale support. See [fork changes](FORK.md) and the [Russian user guide](README.ru.md). The upstream documentation below retains its original package and release links.
+
 <div align="center">
 
 <img src="assets/hero.svg" alt="dsh-video-preview — 模型录屏、配音做完，播放器自动出现在回复下面" width="760" />

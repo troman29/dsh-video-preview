@@ -9,7 +9,7 @@
 import fs from 'node:fs'
 
 const src = fs.readFileSync(new URL('../lib/client.js', import.meta.url), 'utf8')
-const PKG = '@orderg-x/dsh-video-preview'
+const PKG = '@troman29/dsh-video-preview'
 
 // 最小 hooks：每次整棵重画前把下标归零，状态按调用顺序存
 let hooks = []

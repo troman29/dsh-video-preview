@@ -1,5 +1,5 @@
-# Bundle patch for @orderg-x/dsh-video-preview
+# Bundle patch for @troman29/dsh-video-preview
 # The row id differs from the old dsh-video-preview package's, so both can sit in a profile without a duplicate-id error.
 - insert:
     - id: orderg-x-video-preview
-      name: '@orderg-x/dsh-video-preview'
+      name: '@troman29/dsh-video-preview'
